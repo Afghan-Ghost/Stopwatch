@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>FocusTimer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      text-align: center;
+      background: #1e1e1e;
+      padding: 30px;
+      border-radius: 15px;
+      width: 340px;
+    }
+
+    #time {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    .tabs button {
+      margin: 3px;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button {
+      padding: 10px 15px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .toggle { background: #4CAF50; }
+    .reset { background: #e74c3c; }
+    .lap { background: #3498db; }
+
+    ul { max-height: 120px; overflow-y: auto; text-align: left; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>FocusTimer</h2>
+
+  <div class="tabs">
+    <button onclick="setMode('stopwatch')">Stopwatch</button>
+    <button onclick="setMode('timer')">Timer</button>
+    <button onclick="setMode('pomodoro')">Pomodoro</button>
+  </div>
+
+  <div id="time">00:00:00.000</div>
+
+  <button id="toggleBtn" class="toggle" onclick="toggle()">Start</button>
+  <button class="reset" onclick="reset()">Reset</button>
+  <button class="lap" onclick="lap()">Lap</button>
+
+  <ul id="laps"></ul>
+  <p id="stats"></p>
+</div>
+
+<script>
+  let mode = 'stopwatch';
+  let startTime = 0;
+  let elapsed = 0;
+  let timer = null;
+  let running = false;
+  let sessions = Number(localStorage.getItem('sessions') || 0);
+
+  function format(ms) {
+    let hours = Math.floor(ms / 3600000);
+    let minutes = Math.floor((ms % 3600000) / 60000);
+    let seconds = Math.floor((ms % 60000) / 1000);
+    let milliseconds = ms % 1000;
+
+    return (
+      String(hours).padStart(2,'0') + ':' +
+      String(minutes).padStart(2,'0') + ':' +
+      String(seconds).padStart(2,'0') + '.' +
+      String(milliseconds).padStart(3,'0')
+    );
+  }
+
+  function update() {
+    document.getElementById('time').innerText = format(elapsed);
+    document.getElementById('stats').innerText = 'Sessions: ' + sessions;
+  }
+
+  function toggle() {
+    const btn = document.getElementById('toggleBtn');
+
+    if (!running) {
+      startTime = Date.now() - elapsed;
+      timer = setInterval(run, 10);
+      running = true;
+      btn.innerText = 'Stop';
+    } else {
+      clearInterval(timer);
+      timer = null;
+      running = false;
+      btn.innerText = 'Start';
+    }
+  }
+
+  function run() {
+    if (mode === 'stopwatch') {
+      elapsed = Date.now() - startTime;
+    }
+
+    if (mode === 'timer') {
+      elapsed -= 10;
+      if (elapsed <= 0) done();
+    }
+
+    if (mode === 'pomodoro') {
+      elapsed -= 10;
+      if (elapsed <= 0) {
+        sessions++;
+        localStorage.setItem('sessions', sessions);
+        done();
+      }
+    }
+
+    update();
+  }
+
+  function done() {
+    clearInterval(timer);
+    timer = null;
+    running = false;
+    alert('Time up!');
+  }
+
+  function reset() {
+    clearInterval(timer);
+    timer = null;
+    running = false;
+    elapsed = mode === 'pomodoro' ? 1500000 : 0;
+    document.getElementById('toggleBtn').innerText = 'Start';
+    update();
+    document.getElementById('laps').innerHTML = '';
+  }
+
+  function lap() {
+    if (!running || mode !== 'stopwatch') return;
+    let li = document.createElement('li');
+    li.textContent = format(elapsed);
+    document.getElementById('laps').appendChild(li);
+  }
+
+  function setMode(m) {
+    mode = m;
+    reset();
+    if (m === 'pomodoro') elapsed = 1500000;
+    if (m === 'timer') elapsed = 600000;
+    update();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggle();
+    }
+  });
+
+  update();
+</script>
+
+</body>
+</html>
